@@ -1,7 +1,8 @@
 class StepsController < ApplicationController
   def toggle
     @step = Step.find(params[:id])
-    @step.update!(checked: !@step.checked)
+    # Flip checked (true <-> false) and save it to the database
+    @step.toggle!(:checked)
     respond_to do |format|
       format.turbo_stream
     end
