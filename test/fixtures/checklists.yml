@@ -1,0 +1,11 @@
+# Checklist generated for bob's "taxes" procedure
+taxes_checklist:
+  name: Déclaration d'impôts
+  description: Déclarer mes revenus de développeuse web
+  procedure: taxes
+
+# Checklist of alice (bob must not see it in his list)
+alice_checklist:
+  name: Carte grise
+  description: Changer le titulaire de la carte grise
+  procedure: alice_procedure

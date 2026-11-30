@@ -1,0 +1,5 @@
+# A document that is not ready yet
+payslip:
+  name: Bulletins de salaire
+  checked: false
+  checklist: taxes_checklist

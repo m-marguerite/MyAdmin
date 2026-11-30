@@ -1,0 +1,5 @@
+# First question asked by bob in the "taxes" procedure
+taxes_question:
+  role: user
+  content: Comment déclarer mes revenus ?
+  procedure: taxes

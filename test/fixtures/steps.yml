@@ -1,0 +1,11 @@
+# A step that is not done yet
+fill_form:
+  description: Remplir le formulaire en ligne
+  checked: false
+  checklist: taxes_checklist
+
+# A step that is already done
+create_account:
+  description: Créer un compte sur impots.gouv.fr
+  checked: true
+  checklist: taxes_checklist

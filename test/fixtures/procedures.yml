@@ -1,0 +1,14 @@
+# A procedure that already has a title and a checklist (belongs to bob)
+taxes:
+  name: Déclaration d'impôts
+  user: bob
+
+# A brand new procedure, the title is not generated yet (belongs to bob)
+untitled:
+  name: Untitled
+  user: bob
+
+# A procedure that belongs to another user (alice)
+alice_procedure:
+  name: Carte grise
+  user: alice
