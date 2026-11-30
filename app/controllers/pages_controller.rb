@@ -1,7 +1,9 @@
 class PagesController < ApplicationController
-  # The home page stays public: visitors can see it without being logged in
-  skip_before_action :authenticate_user!, only: [:home]
+  # The React page is public: visitors see the home page without being logged in.
+  # The data stays protected because every API controller still requires a logged-in user.
+  skip_before_action :authenticate_user!, only: [:app]
 
-  def home
+  # Renders app/views/pages/app.html.erb: an empty <div id="root"> that React fills
+  def app
   end
 end

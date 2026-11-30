@@ -40,3 +40,9 @@ Style/EmptyMethod:
   Enabled: false
 Bundler/OrderedGems:
   Enabled: false
+# Allow the compact style "class Api::V1::ChecklistsController" (as taught at Le Wagon)
+Style/ClassAndModuleChildren:
+  Enabled: false
+# Allow [:show, :destroy] instead of %i[show destroy] (easier to read for beginners)
+Style/SymbolArray:
+  Enabled: false

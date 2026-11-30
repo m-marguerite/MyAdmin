@@ -20,8 +20,9 @@
     <link rel="stylesheet" href="path/to/font-awesome/css/font-awesome.min.css">
 
     <%# Includes all stylesheet files in app/assets/stylesheets %>
-    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
-    <%= javascript_importmap_tags %>
+    <%= stylesheet_link_tag "application" %>
+    <%# The JavaScript bundle built by esbuild (app/assets/builds/application.js): it contains React and our app %>
+    <%= javascript_include_tag "application", type: "module" %>
   </head>
 
   <body>

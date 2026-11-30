@@ -1,6 +1,0 @@
-<%# Displays one document of the checklist using the shared checkbox partial %>
-<%= render "shared/checkbox_item",
-           dom_id: "document_#{document.id}",
-           url: toggle_checklist_document_path(document.checklist, document),
-           checked: document.checked,
-           label: document.name %>

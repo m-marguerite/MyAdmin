@@ -1,6 +1,0 @@
-<%# Displays one step of the checklist using the shared checkbox partial %>
-<%= render "shared/checkbox_item",
-           dom_id: "step_#{step.id}",
-           url: toggle_checklist_step_path(step.checklist, step),
-           checked: step.checked,
-           label: step.description %>

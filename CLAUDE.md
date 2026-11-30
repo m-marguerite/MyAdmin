@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+> **Branch `react-front` (learning experiment):** the front is a React single-page app built with esbuild (jsbundling-rails), and Rails is a JSON API. On this branch React, React Router and esbuild are allowed; importmap, Turbo and Stimulus were removed. See `REACT.md` for the full guide.
+
 ## Who you are working with
 
 This project is built by a team of Le Wagon web development bootcamp students (junior level). The goal is for them to **learn**, so act like a patient teaching assistant, not like a senior developer who does the work for them. These rules apply to the whole team.
@@ -38,11 +40,13 @@ MyAdmin is an AI assistant (in French) that helps users with French administrati
 ## Commands
 
 - `bin/setup`: install gems, prepare the DB, start the server
-- `bin/dev` (or `bin/rails s`): run the dev server (no build step: Sass via sprockets, JS via importmap)
+- `yarn install`: install JS packages (React, React Router, esbuild, Bootstrap JS) into `node_modules/`
+- `bin/dev`: runs Rails + `yarn build --watch` (see `Procfile.dev`). Plain `rails s` does not rebuild the JS.
+- `yarn build`: build `app/javascript/application.jsx` once into `app/assets/builds/` (also run automatically by `bin/rails test`)
 - `bin/rails db:migrate` / `bin/rails db:seed`: seeds create user `bob@gmail.com` / `azerty`
 - `bin/rails test`: run all tests. One file: `bin/rails test test/models/step_test.rb`. One test: `bin/rails test test/models/step_test.rb:LINE`
 - `bin/rubocop`: lint (config in `.rubocop.yml`, max line length 120; `test/`, `db/`, `config/` are excluded)
-- `bin/ci`: full CI pipeline defined in `config/ci.rb` (rubocop, bundler-audit, importmap audit, brakeman, tests, seed replant)
+- `bin/ci`: full CI pipeline defined in `config/ci.rb` (rubocop, bundler-audit, brakeman, tests, seed replant)
 
 `OPENAI_API_KEY` must be set in `.env` (loaded by dotenv-rails). RubyLLM is configured in `config/initializers/ruby_llm.rb`.
 
@@ -55,29 +59,32 @@ If every test fails with `could not load library ".../plpgsql.dylib"`, Homebrew 
 
 `Step` and `Document` are intentionally kept as two separate models (team decision).
 
-### Two-phase LLM flow (`app/controllers/messages_controller.rb`)
+### Two-phase LLM flow (`app/controllers/api/v1/messages_controller.rb`)
 This is the core of the app and spans the messages controller and the `Procedure`/`Checklist` models:
 
-1. `ProceduresController#create` makes an empty procedure named `"Untitled"` and redirects to its show page (the chat).
-2. `MessagesController#create` saves the user message, builds a `RubyLLM.chat`, replays every stored message of the procedure into it (`build_conversation_history`), and asks with `SYSTEM_PROMPT` (qualification phase: the LLM asks follow-up questions).
-3. When the LLM decides it has enough information, it replies with the exact string `"COMPLETE REQUEST"`. The controller then opens a second chat with `SYSTEM_PROMPT2`, which must return raw JSON (`name`, `description`, `steps[]`, `documents[]`, `sources[]`). The JSON is parsed, a `Checklist` is created, and `Checklist#populate_task` creates the `Step` and `Document` records. The user is redirected to the checklist.
-4. Otherwise the assistant reply is stored as a `Message`, and `Procedure#generate_title_from_first_message` replaces `"Untitled"` with an LLM-generated French title.
+1. `Api::V1::ProceduresController#create` makes an empty procedure named `"Untitled"`; React then navigates to `/procedures/:id` (the chat).
+2. `Api::V1::MessagesController#create` saves the user message, builds a `RubyLLM.chat`, replays every stored message of the procedure into it (`build_conversation_history`), and asks with `SYSTEM_PROMPT` (qualification phase: the LLM asks follow-up questions).
+3. When the LLM decides it has enough information, it replies with the exact string `"COMPLETE REQUEST"`. The controller then opens a second chat with `SYSTEM_PROMPT2`, which must return raw JSON (`name`, `description`, `steps[]`, `documents[]`, `sources[]`). The JSON is parsed, a `Checklist` is created, and `Checklist#populate_task` creates the `Step` and `Document` records. The API answers `{ status: "complete", checklist_id: }` and React navigates to the checklist.
+4. Otherwise the assistant reply is stored as a `Message`, and `Procedure#generate_title_from_first_message` replaces `"Untitled"` with an LLM-generated French title. The API answers `{ status: "question", procedure: {...} }`.
 
-Changing the JSON shape in `SYSTEM_PROMPT2` requires updating `Checklist#populate_task` (and vice versa). Messages are rendered as Markdown with the `render_markdown` helper.
+Changing the JSON shape in `SYSTEM_PROMPT2` requires updating `Checklist#populate_task` (and vice versa). Messages are converted from Markdown to HTML on the server (`render_markdown` helper, `content_html` in the JSON) and inserted by React with `dangerouslySetInnerHTML`.
 
-### Checkbox toggling (Turbo Streams)
-Steps and documents are nested under checklists with a member route `PATCH toggle`. `steps/_step` and `documents/_document` both render the shared partial `shared/_checkbox_item` (a small form with `id="step_ID"` / `id="document_ID"` that auto-submits on change). The controller flips the value with `toggle!(:checked)` and responds with `toggle.turbo_stream.erb`, which replaces that one line. No custom JS is involved (`checked_button_controller.js` is only a debug stub).
-
-### Frontend
-- Stylesheets follow the Le Wagon template structure: `app/assets/stylesheets/{config,components,pages}` with `_index.scss` files importing partials. Add new partials there and register them in the matching `_index.scss`.
-- Stimulus controllers live in `app/javascript/controllers` and are auto-registered via `pin_all_from` in `config/importmap.rb`.
+### React front + JSON API (see `REACT.md`)
+- `config/routes.rb`: Devise HTML pages, the JSON API under `namespace :api, defaults: { format: :json } do namespace :v1`, then `root` + a catch-all `get "*path"` that both render `pages#app` (an empty `<div id="root" data-user-email="...">`). React Router (`app/javascript/components/App.jsx`) picks the page from the URL.
+- API controllers live in `app/controllers/api/v1/` (compact `class Api::V1::XController` style) and render jbuilder views in `app/views/api/v1/`. They inherit `ApplicationController`, so Devise's session cookie and `authenticate_user!` work (401 for visitors).
+- React code: `app/javascript/application.jsx` (entry), `api.js` (`apiFetch`: JSON + CSRF header from `<meta name="csrf-token">` + redirect to `/users/sign_in` on 401), `pages/` (one component per page), `components/` (reusable pieces like `CheckboxItem`, `ProgressBar`).
+- Ticking a box: `CheckboxItem` → `PATCH /api/v1/checklists/:checklist_id/{steps|documents}/:id/toggle` → `toggle!(:checked)` → the updated item replaces the old one in React state.
+- Still server-rendered: Devise pages, the navbar (`shared/_navbar`, links do full page loads; logout is a `button_to ... method: :delete` because there is no Turbo) and flashes.
+- Images used by React are in `public/images/` (served at `/images/...`, no fingerprint); `image_tag` assets stay in `app/assets/images/`.
+- Stylesheets follow the Le Wagon template structure: `app/assets/stylesheets/{config,components,pages}` with `_index.scss` files importing partials. React components use the same Bootstrap / SCSS class names (`className`).
 
 ### Tests
 - Minitest with fixtures in `test/fixtures/*.yml` (users `bob` and `alice`, password `password`; alice's records are used to check that bob can't see them).
 - `sign_in users(:bob)` (Devise helper) is available in controller tests.
+- API tests live in `test/controllers/api/v1/`: send requests with `as: :json` and read answers with `response.parsed_body`. React components have no automated tests.
 - **Never call the real OpenAI API in tests.** Use `fake_llm_answers("answer 1", "answer 2")` from `test/test_helper.rb`: each call to `ask` returns the next answer, in order (e.g. `"COMPLETE REQUEST"` then the checklist JSON).
 
 ### Security notes
-- `ApplicationController` runs `before_action :authenticate_user!` on every page; only `pages#home` skips it. New public pages need `skip_before_action :authenticate_user!`.
-- Records are still fetched with `Model.find(params[:id])` without scoping to `current_user`, so a logged-in user can reach another user's records by ID. Prefer `current_user.checklists.find(params[:id])`.
+- `ApplicationController` runs `before_action :authenticate_user!`; only `pages#app` (the React shell, which contains no data) skips it.
+- API controllers always look records up through `current_user` (`current_user.checklists.find`, `current_user.procedures.find`, steps/documents through their checklist), so other users' records give a 404. Keep doing this for new endpoints.
 - `Checklist belongs_to :procedure, dependent: :destroy`: destroying a checklist also destroys its procedure and chat history.
