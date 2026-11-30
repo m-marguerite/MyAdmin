@@ -42,5 +42,6 @@ Steps and documents are nested under checklists with a member route `PATCH toggl
 - Stimulus controllers live in `app/javascript/controllers` and are auto-registered via `pin_all_from` in `config/importmap.rb`.
 
 ### Notes
-- `ApplicationController` does not call `authenticate_user!`, yet controllers rely on `current_user`; records are fetched with `Model.find(params[:id])` without scoping to the current user.
+- `ApplicationController` runs `before_action :authenticate_user!` on every page; only `pages#home` skips it. New public pages need `skip_before_action :authenticate_user!`.
+- Records are still fetched with `Model.find(params[:id])` without scoping to `current_user`, so a logged-in user can reach another user's records by ID.
 - `Checklist belongs_to :procedure, dependent: :destroy` — destroying a checklist also destroys its procedure.
